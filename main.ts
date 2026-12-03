@@ -17,28 +17,48 @@ import { isAbsolute, join } from "node:path";
 const PREDICTION =
   "March 14, 2027: the universe rounds pi down to 3 to save space, every circle folds flat, and Earth slides off the table.";
 
-// The gate allows 1 to 200 characters of UTF-8 text, not only
-// whitespace. Fail loudly here rather than shipping a line the gate
-// would refuse.
-const length = [...PREDICTION].length;
-if (length < 1 || length > 200) {
-  throw new Error(`prediction is ${length} characters, outside the 1-200 gate`);
-}
-if (PREDICTION.trim().length === 0) {
-  throw new Error("prediction is only whitespace");
-}
-if (PREDICTION.includes("\n")) {
-  throw new Error("prediction must be a single line");
+// Gate constants: the competition accepts 1 to 200 characters of
+// UTF-8 text, not only whitespace, on a single line. Keeping the
+// limits named here (instead of bare literals in the checks below)
+// makes the gate visible at a glance and easy to adjust if a later
+// round changes it.
+const GATE_MIN_CHARS = 1;
+const GATE_MAX_CHARS = 200;
+
+// Validate one prediction line against the gate. Fail loudly here
+// rather than shipping a line the gate would refuse.
+function validateEntry(text: string): void {
+  const length = [...text].length;
+  if (length < GATE_MIN_CHARS || length > GATE_MAX_CHARS) {
+    throw new Error(
+      `prediction is ${length} characters, outside the ${GATE_MIN_CHARS}-${GATE_MAX_CHARS} gate`,
+    );
+  }
+  if (text.trim().length === 0) {
+    throw new Error("prediction is only whitespace");
+  }
+  if (text.includes("\n")) {
+    throw new Error("prediction must be a single line");
+  }
 }
 
 // Resolve the output directory. MAKEFUN_OUTPUT_DIR, when set to an
 // absolute path, is used exactly as given; otherwise fall back to the
 // competition's /output directory.
-const rawDir = process.env.MAKEFUN_OUTPUT_DIR;
-const outDir =
-  rawDir !== undefined && rawDir.length > 0 && isAbsolute(rawDir)
+function resolveOutputDir(): string {
+  const rawDir = process.env.MAKEFUN_OUTPUT_DIR;
+  return rawDir !== undefined && rawDir.length > 0 && isAbsolute(rawDir)
     ? rawDir
     : "/output";
+}
 
-mkdirSync(outDir, { recursive: true });
-writeFileSync(join(outDir, "entry.txt"), PREDICTION + "\n", "utf8");
+// Write the validated prediction as the entry file, one line plus a
+// trailing newline, and nothing else.
+function writeEntry(text: string): void {
+  const outDir = resolveOutputDir();
+  mkdirSync(outDir, { recursive: true });
+  writeFileSync(join(outDir, "entry.txt"), text + "\n", "utf8");
+}
+
+validateEntry(PREDICTION);
+writeEntry(PREDICTION);
